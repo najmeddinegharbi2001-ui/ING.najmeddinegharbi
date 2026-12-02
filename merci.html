@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Message envoyé | Najmeddine Gharbi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind.config.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen bg-[#090d16] bg-cad-grid text-slate-100 antialiased flex items-center justify-center p-6">
+    <div class="fixed right-5 top-5 z-10">
+        <div class="language-switch" role="group" aria-label="Choisir la langue">
+            <button type="button" data-language-switch="fr" aria-pressed="true">FR</button>
+            <button type="button" data-language-switch="en" aria-pressed="false">EN</button>
+        </div>
+    </div>
+    <main class="w-full max-w-lg rounded-3xl border border-slate-700 bg-slate-900/90 p-8 text-center shadow-2xl shadow-black/30 sm:p-10">
+        <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-orange-400/40 bg-orange-500/10 text-orange-400" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" class="h-8 w-8"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg>
+        </div>
+        <p class="mb-2 text-sm font-bold uppercase tracking-widest text-orange-400">Contact</p>
+        <h1 class="mb-3 text-3xl font-extrabold text-white">Message envoyé !</h1>
+        <p class="mb-8 leading-relaxed text-slate-300">Merci pour votre message. Il a bien été transmis. Najmeddine vous répondra dès que possible.</p>
+        <a id="portfolio-link" href="index.html?lang=fr#contact" class="inline-flex items-center justify-center rounded-xl bg-orange-500 px-6 py-3 font-bold text-white transition-colors hover:bg-orange-600">Retour au portfolio</a>
+    </main>
+    <script src="js/i18n.js"></script>
+    <script>
+        const portfolioLink = document.getElementById('portfolio-link');
+        portfolioLink.href = `index.html?lang=${window.currentLanguage}#contact`;
+        document.querySelectorAll('[data-language-switch]').forEach(button => {
+            button.addEventListener('click', () => {
+                portfolioLink.href = `index.html?lang=${button.dataset.languageSwitch}#contact`;
+            });
+        });
+    </script>
+</body>
+</html>
