@@ -1,17 +1,24 @@
-// Exact CV Modal Details
-                function openModal(id) {
-            const modal = document.getElementById('project-modal');
-            const content = document.getElementById('modal-content');
-                    const isEnglish = window.currentLanguage === 'en';
-                    const data = isEnglish && window.projectDetailsEn
-                        ? window.projectDetailsEn[id]
-                        : window.projectDetails[id];
+// Project Modal Details
+        const projectModal = document.getElementById('project-modal');
+        let activeProjectTrigger = null;
 
-                    if (data) {
-                        window.activeProjectId = id;
-                        content.innerHTML = `
+        function openModal(id) {
+            const content = document.getElementById('modal-content');
+            const isEnglish = window.currentLanguage === 'en';
+            const data = isEnglish && window.projectDetailsEn
+                ? window.projectDetailsEn[id]
+                : window.projectDetails[id];
+
+            if (data) {
+                const isOpening = !projectModal.open;
+                if (isOpening) {
+                    activeProjectTrigger = document.activeElement;
+                    activeProjectTrigger.setAttribute('aria-expanded', 'true');
+                }
+                window.activeProjectId = id;
+                content.innerHTML = `
                     <span class="text-xs font-bold text-orange-500 uppercase tracking-wider block mb-1">${data.period}</span>
-                    <h3 class="text-2xl font-bold text-slate-900 mb-3">${data.title}</h3>
+                    <h3 id="project-modal-title" class="text-2xl font-bold text-slate-900 mb-3">${data.title}</h3>
                     <p class="text-slate-600 text-sm leading-relaxed mb-5">${data.description}</p>
                     <h4 class="font-bold text-slate-800 text-sm mb-3">${isEnglish ? 'Project Highlights:' : 'Détails des Réalisations :'}</h4>
                     <ul class="space-y-3 mb-6">
@@ -19,14 +26,28 @@
                     </ul>
                     <button type="button" onclick="closeModal()" class="project-modal-close w-full py-3 rounded-xl text-sm font-bold transition-colors" aria-label="${isEnglish ? 'Close project details' : 'Fermer les détails du projet'}">${isEnglish ? 'Close' : 'Fermer'}</button>
                 `;
-                modal.classList.remove('hidden');
+                if (isOpening) {
+                    projectModal.showModal();
+                    projectModal.querySelector('.project-modal-icon-close').focus();
+                }
             }
         }
 
         function closeModal() {
-            document.getElementById('project-modal').classList.add('hidden');
-            window.activeProjectId = null;
+            if (projectModal.open) projectModal.close();
         }
+
+        projectModal.addEventListener('close', () => {
+            window.activeProjectId = null;
+            if (activeProjectTrigger && activeProjectTrigger.isConnected) {
+                activeProjectTrigger.setAttribute('aria-expanded', 'false');
+                activeProjectTrigger.focus();
+            }
+            activeProjectTrigger = null;
+        });
+        projectModal.addEventListener('click', event => {
+            if (event.target === projectModal) closeModal();
+        });
 
         window.refreshProjectModal = () => {
             if (window.activeProjectId) openModal(window.activeProjectId);
@@ -134,6 +155,10 @@
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
                 setEmailPopoverOpen(false);
+                if (projectModal.open) {
+                    event.preventDefault();
+                    closeModal();
+                }
                 if (cvPreviewModal.open) {
                     event.preventDefault();
                     closeCVPreview();
@@ -378,7 +403,7 @@
             const progress = scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0;
             scrollProgress.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
             backToTop.classList.toggle('is-visible', window.scrollY > 420);
-            if (!prefersReducedMotion) {
+            if (!prefersReducedMotion && window.innerWidth > 640) {
                 parallaxItems.forEach(item => {
                     const speed = Number.parseFloat(item.dataset.parallaxSpeed);
                     const offset = Math.max(-64, Math.min(64, window.scrollY * speed));
@@ -433,6 +458,7 @@
             let currentSlide = 0;
             let autoAdvanceTimer;
             let isPointerOverGallery = false;
+            let isGalleryVisible = !('IntersectionObserver' in window);
 
             const normalizeSlide = index => (index + gallerySlides.length) % gallerySlides.length;
 
@@ -445,10 +471,12 @@
                     if (distance > gallerySlides.length / 2) distance -= gallerySlides.length;
                     if (distance < -gallerySlides.length / 2) distance += gallerySlides.length;
                     const back = Math.max(0, distance);
-                    const visible = Math.abs(distance) <= 4.5;
+                    const visible = Math.abs(distance) <= (compact ? 2 : 4.5);
                     slide.style.transform = `translate(-50%, -50%) translateX(${back === 0 ? 0 : distance * spread}px) translateZ(${-depth * distance}px) rotateY(${distance >= 0 ? -8 : 0}deg)`;
                     slide.style.opacity = visible ? (distance < 0 ? Math.max(0, 1 + distance) : 1) : 0;
-                    slide.style.filter = `brightness(${Math.max(0.25, 1 - back * 0.18)}) blur(${Math.min(6, back * 1.5)}px)`;
+                    slide.style.filter = compact
+                        ? 'none'
+                        : `brightness(${Math.max(0.25, 1 - back * 0.18)}) blur(${Math.min(6, back * 1.5)}px)`;
                     slide.style.zIndex = String(2000 - Math.abs(distance) * 20);
                     slide.style.pointerEvents = visible ? 'auto' : 'none';
                     slide.setAttribute('aria-hidden', String(slideIndex !== currentSlide));
@@ -473,7 +501,7 @@
             const startGalleryTimer = () => {
                 stopGalleryTimer();
                 if (gallerySlides.length > 1 && !prefersReducedMotion &&
-                    !document.hidden && !isPointerOverGallery) {
+                    isGalleryVisible && !document.hidden && !isPointerOverGallery) {
                     autoAdvanceTimer = window.setInterval(() => {
                         showGallerySlide(currentSlide + 1);
                     }, 2000);
@@ -529,5 +557,20 @@
                 document.addEventListener('visibilitychange', startGalleryTimer);
                 showGallerySlide(0);
                 startGalleryTimer();
+
+                if ('IntersectionObserver' in window) {
+                    const galleryVisibilityObserver = new IntersectionObserver(entries => {
+                        const visible = entries.some(entry => entry.isIntersecting);
+                        if (isGalleryVisible !== visible) {
+                            isGalleryVisible = visible;
+                            if (visible) {
+                                startGalleryTimer();
+                            } else {
+                                stopGalleryTimer();
+                            }
+                        }
+                    }, { threshold: 0.1 });
+                    galleryVisibilityObserver.observe(aboutGallery);
+                }
             }
         }
